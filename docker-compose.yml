@@ -1,0 +1,265 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: tideup_postgres
+    environment:
+      POSTGRES_DB: tideup_db
+      POSTGRES_USER: tideup
+      POSTGRES_PASSWORD: tideup123
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tideup -d tideup_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: tideup_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # API Gateway
+  api_gateway:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.api_gateway
+    container_name: tideup_api_gateway
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://tideup:tideup123@postgres:5432/tideup_db
+      - REDIS_URL=redis://redis:6379
+      - AUTH_SERVICE_URL=http://auth_service:8001
+      - SALES_SERVICE_URL=http://sales_service:8002
+      - GEO_SERVICE_URL=http://geo_service:8003
+      - TIDEUP_SERVICE_URL=http://tideup_service:8004
+      - REPUTATION_SERVICE_URL=http://reputation_service:8005
+      - ORDER_SERVICE_URL=http://order_service:8006
+      - MESSAGING_SERVICE_URL=http://messaging_service:8007
+      - LEADERBOARD_SERVICE_URL=http://leaderboard_service:8008
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Auth Service
+  auth_service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.auth_service
+    container_name: tideup_auth_service
+    ports:
+      - "8001:8001"
+    environment:
+      - DATABASE_URL=postgresql://tideup:tideup123@postgres:5432/tideup_db
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Sales Service
+  sales_service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.sales_service
+    container_name: tideup_sales_service
+    ports:
+      - "8002:8002"
+    environment:
+      - DATABASE_URL=postgresql://tideup:tideup123@postgres:5432/tideup_db
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8002/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Geo Service
+  geo_service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.geo_service
+    container_name: tideup_geo_service
+    ports:
+      - "8003:8003"
+    environment:
+      - DATABASE_URL=postgresql://tideup:tideup123@postgres:5432/tideup_db
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8003/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # TideeUp Service
+  tideup_service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.tideup_service
+    container_name: tideup_tideup_service
+    ports:
+      - "8004:8004"
+    environment:
+      - DATABASE_URL=postgresql://tideup:tideup123@postgres:5432/tideup_db
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8004/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Reputation Service
+  reputation_service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.reputation_service
+    container_name: tideup_reputation_service
+    ports:
+      - "8005:8005"
+    environment:
+      - DATABASE_URL=postgresql://tideup:tideup123@postgres:5432/tideup_db
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8005/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Order Service
+  order_service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.order_service
+    container_name: tideup_order_service
+    ports:
+      - "8006:8006"
+    environment:
+      - DATABASE_URL=postgresql://tideup:tideup123@postgres:5432/tideup_db
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8006/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Messaging Service
+  messaging_service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.messaging_service
+    container_name: tideup_messaging_service
+    ports:
+      - "8007:8007"
+    environment:
+      - DATABASE_URL=postgresql://tideup:tideup123@postgres:5432/tideup_db
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8007/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Leaderboard Service
+  leaderboard_service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.leaderboard_service
+    container_name: tideup_leaderboard_service
+    ports:
+      - "8008:8008"
+    environment:
+      - DATABASE_URL=postgresql://tideup:tideup123@postgres:5432/tideup_db
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8008/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Frontend React App
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: tideup_frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - REACT_APP_API_URL=http://localhost:8000
+    depends_on:
+      - api_gateway
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Nginx Reverse Proxy (Optional)
+  nginx:
+    image: nginx:alpine
+    container_name: tideup_nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+      - ./nginx/ssl:/etc/nginx/ssl
+    depends_on:
+      - api_gateway
+      - frontend
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  default:
+    name: tideup_network
